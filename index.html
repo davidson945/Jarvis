@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Jarvis</title>
+<style>
+body{font-family:sans-serif;background:#0b1020;color:#e8f0ff;text-align:center;padding:20px}
+button,input,a{font-size:18px;padding:12px;border-radius:10px;border:0;margin:6px}
+button{background:#38bdf8;color:#000}
+a{display:inline-block;color:#7dd3fc}
+</style>
+</head>
+<body>
+<h1>Meu Jarvis</h1>
+<button id="mic">🎤 Falar</button>
+<form id="form"><input id="texto" placeholder="Ou digite aqui"><button>Enviar</button></form>
+<p id="voce"></p>
+<p id="resposta">Diga: hora, data, YouTube ou pesquisar ...</p>
+<div id="link"></div>
+<script>
+const el = id => document.getElementById(id);
+
+function falar(t) {
+  el('resposta').textContent = t;
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const f = new SpeechSynthesisUtterance(t);
+    f.lang = 'pt-BR';
+    speechSynthesis.speak(f);
+  }
+}
+
+function abrir(url, nome) {
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.textContent = 'Abrir ' + nome;
+  el('link').appendChild(a);
+}
+
+// Adicione seus comandos aqui
+function comando(frase) {
+  const c = frase.toLowerCase().trim();
+  el('voce').textContent = 'Você: ' + frase;
+  el('link').textContent = '';
+  if (c.startsWith('pesquis')) {
+    const busca = c.replace(/^pesquis\S*\s*/, '');
+    abrir('https://www.google.com/search?q=' + encodeURIComponent(busca), 'pesquisa');
+    falar('Toque no link para ver a pesquisa.');
+  }
+  else if (c.includes('hora')) falar('Agora são ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}));
+  else if (c.includes('data') || c.includes('que dia')) falar('Hoje é ' + new Date().toLocaleDateString('pt-BR', {dateStyle:'full'}));
+  else if (c.includes('youtube')) { abrir('https://www.youtube.com', 'YouTube'); falar('Toque no link para abrir o YouTube.'); }
+  else if (/^(oi|olá)(\s|$|[,!.?])/.test(c)) falar('Olá! Como posso ajudar?');
+  else falar('Ainda não sei fazer isso.');
+}
+
+el('form').onsubmit = e => { e.preventDefault(); comando(el('texto').value); el('texto').value = ''; };
+
+el('mic').onclick = () => {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) return falar('Este navegador não reconhece voz. Digite o comando.');
+  const r = new R();
+  r.lang = 'pt-BR';
+  r.onresult = e => comando(e.results[0][0].transcript);
+  r.onerror = e => falar('Erro no microfone: ' + e.error);
+  r.start();
+  el('resposta').textContent = 'Ouvindo...';
+};
+</script>
+</body>
+</html>
